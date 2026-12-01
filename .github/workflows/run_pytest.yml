@@ -23,4 +23,4 @@ jobs:
         run: pixi install -e nsbi-env
 
       - name: Run tests
-        run: pixi run -e nsbi-env pytest
+        run: pixi run -e nsbi-env test

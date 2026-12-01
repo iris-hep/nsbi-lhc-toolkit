@@ -1,14 +1,13 @@
 name: Pylint
 
-on: [push]
+on:
+  push:
+  pull_request:
 
 jobs:
-  build:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest]
-    
+  test:
+    runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -18,9 +17,8 @@ jobs:
           pixi-version: latest
           cache: true
           locked: false
-          environments: nsbi-env
 
-      - name: Install dependencies
+      - name: Install CPU dependencies
         run: pixi install -e nsbi-env
 
       - name: Analysing the code with pylint
