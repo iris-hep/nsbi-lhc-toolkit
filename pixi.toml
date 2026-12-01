@@ -10,7 +10,7 @@ pylint = "pylint $(git ls-files '*.py')"
 
 [dependencies]
 pytest = ">=8,<10"
-pytest-cov = ">7"
+pytest-cov = ">=7"
 pylint = ">=3,<5"
 cabinetry = ">=0.6.0,<0.7"
 ipykernel = ">=6.30.1,<7"
