@@ -210,3 +210,4 @@ data/
 docs/_build/
 
 .snakemake
+*.ckpt
