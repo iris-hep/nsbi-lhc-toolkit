@@ -17,6 +17,19 @@ logging.basicConfig(filename="workspace.log",
                     )
 
 
+def _applies_to(setting: Union[str, List[str], None], name: str) -> bool:
+    """Return whether a ``Regions``/``Samples`` setting from the config covers ``name``.
+
+    Following the config schema, an unset value means the entry applies everywhere,
+    and the value may be either a single name or a list of names.
+    """
+    if setting is None:
+        return True
+    if isinstance(setting, str):
+        return name == setting
+    return name in setting
+
+
 class WorkspaceBuilder:
     """Build a pyhf-like JSON workspace from a YAML configuration file.
 
@@ -60,7 +73,7 @@ class WorkspaceBuilder:
                              sample_name: str) -> list[dict[str, Any]]:
         """Return normfactor modifiers that affect a given sample in a region.
 
-        Iterates over all ``NormFactors`` in the configuration and keeps only those whose ``Region`` and ``Samples`` lists include the requested region/sample (or are unset, meaning they apply everywhere).
+        Iterates over all ``NormFactors`` in the configuration and keeps only those whose ``Regions`` and ``Samples`` lists include the requested region/sample (or are unset, meaning they apply everywhere).
 
         Parameters
         ----------
@@ -80,18 +93,13 @@ class WorkspaceBuilder:
         for norm_factor_dict in list_dict_norm_factors:
             norm_factor_name = norm_factor_dict["Name"]
             norm_factor_data = norm_factor_dict.get("Data", None)
-            regions_affected = norm_factor_dict.get("Region", None)
-            if regions_affected is not None:
-                if region_name not in regions_affected:
-                    continue
-            samples_affected = norm_factor_dict.get("Samples", None)
-            if samples_affected is not None:
-                if sample_name not in samples_affected:
-                    continue
-                else:
-                    modifiers.append({"name": norm_factor_name, 
-                                      "data": norm_factor_data, 
-                                      "type": "normfactor"})
+            if not _applies_to(norm_factor_dict.get("Regions"), region_name):
+                continue
+            if not _applies_to(norm_factor_dict.get("Samples"), sample_name):
+                continue
+            modifiers.append({"name": norm_factor_name,
+                              "data": norm_factor_data,
+                              "type": "normfactor"})
         return modifiers
 
     def normplusshape_modifiers(self,
@@ -213,23 +221,18 @@ class WorkspaceBuilder:
         modifiers = []
         for systematic_dict in self.config_dict.get("Systematics", []):
 
-            regions_affected = systematic_dict.get("Regions", None)
-            if regions_affected is not None:
-                if region_name not in regions_affected:
-                    continue
-            samples_affected = systematic_dict.get("Samples", None)
-            if samples_affected is not None:
-                if sample_name not in samples_affected:
-                    continue
-                else:
-                    if systematic_dict["Type"] == "NormPlusShape":
-                        modifiers += self.normplusshape_modifiers(
-                            dataset, region, sample, systematic_dict, nominal_data, type_of_fit
-                        )
-                    else:
-                        raise NotImplementedError(
-                            "not supporting other systematic types yet"
-                        )
+            if not _applies_to(systematic_dict.get("Regions"), region_name):
+                continue
+            if not _applies_to(systematic_dict.get("Samples"), sample_name):
+                continue
+            if systematic_dict["Type"] == "NormPlusShape":
+                modifiers += self.normplusshape_modifiers(
+                    dataset, region, sample, systematic_dict, nominal_data, type_of_fit
+                )
+            else:
+                raise NotImplementedError(
+                    "not supporting other systematic types yet"
+                )
         return modifiers
         
 
